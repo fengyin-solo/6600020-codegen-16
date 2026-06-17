@@ -10,6 +10,7 @@ export interface ModbusRegister {
 export interface Device {
   id: string
   name: string
+  area: string
   ip: string
   port: number
   slaveId: number
@@ -25,4 +26,38 @@ export interface Alarm {
   level: 'info' | 'warning' | 'critical'
   timestamp: number
   acknowledged: boolean
+}
+
+export interface AreaMetric {
+  areaId: string
+  areaName: string
+  deviceCount: number
+  onlineCount: number
+  efficiency: number
+  output: number
+  alarmCount: number
+  criticalAlarmCount: number
+}
+
+export interface AbnormalDevice {
+  id: string
+  name: string
+  area: string
+  type: 'offline' | 'alarm' | 'fault'
+  level: 'warning' | 'critical'
+  message: string
+  timestamp: number
+}
+
+export interface CollectionLoad {
+  totalDevices: number
+  onlineDevices: number
+  totalRegisters: number
+  activeRegisters: number
+  pollInterval: number
+  dataPointsPerSecond: number
+  totalAlarms: number
+  unacknowledgedAlarms: number
+  cpuUsage: number
+  memoryUsage: number
 }

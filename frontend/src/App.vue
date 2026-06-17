@@ -39,38 +39,101 @@
       </div>
     </div>
 
-    <!-- Main Dashboard -->
-    <div class="flex-1 flex flex-col gap-3 p-4 overflow-y-auto">
-      <!-- Register Gauges -->
-      <div class="grid grid-cols-4 gap-3">
-        <div v-for="d in store.devices" :key="d.id" v-for="r in d.registers" :k="r.address"
-          class="bg-gray-900 rounded-xl p-3">
-          <div class="text-xs text-gray-400">{{ d.name }}</div>
-          <div class="text-2xl font-bold" :class="d.online ? 'text-orange-400' : 'text-gray-600'">
-            {{ typeof r.value === 'number' ? r.value.toFixed(r.value > 100 ? 0 : 1) : r.value ? 'ON' : 'OFF' }}
-          </div>
-          <div class="text-xs text-gray-500">{{ r.name }} {{ r.unit }}</div>
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+      <!-- Tab Navigation -->
+      <div class="bg-gray-900 border-b border-gray-800 px-4 pt-3">
+        <div class="flex gap-1">
+          <button v-for="tab in tabs" :key="tab.key" @click="activeTab = tab.key"
+            class="px-4 py-2 text-sm font-medium rounded-t-lg transition-colors"
+            :class="activeTab === tab.key ? 'bg-gray-800 text-orange-400 border-b-2 border-orange-500' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'">
+            {{ tab.label }}
+          </button>
         </div>
       </div>
 
-      <!-- Chart -->
-      <div class="bg-gray-900 rounded-xl p-3 flex-1">
-        <h3 class="text-sm text-gray-400 mb-2">
-          实时趋势 — {{ store.selectedDevice?.name || '选择设备' }}
-        </h3>
-        <TrendChart />
-      </div>
+      <!-- Tab Content -->
+      <div class="flex-1 p-4 overflow-y-auto">
+        <!-- 设备监控 Tab -->
+        <div v-show="activeTab === 'device'" class="flex flex-col gap-3 h-full">
+          <!-- Register Gauges -->
+          <div class="grid grid-cols-4 gap-3">
+            <template v-for="d in store.devices" :key="d.id">
+              <div v-for="r in d.registers" :key="`${d.id}_${r.address}`"
+                class="bg-gray-900 rounded-xl p-3">
+                <div class="text-xs text-gray-400">{{ d.name }}</div>
+                <div class="text-2xl font-bold" :class="d.online ? 'text-orange-400' : 'text-gray-600'">
+                  {{ typeof r.value === 'number' ? r.value.toFixed(r.value > 100 ? 0 : 1) : r.value ? 'ON' : 'OFF' }}
+                </div>
+                <div class="text-xs text-gray-500">{{ r.name }} {{ r.unit }}</div>
+              </div>
+            </template>
+          </div>
 
-      <!-- Alarm List -->
-      <div class="bg-gray-900 rounded-xl p-3 max-h-48 overflow-y-auto">
-        <h3 class="text-sm text-gray-400 mb-2">告警记录</h3>
-        <div v-for="a in store.alarms.slice(0, 10)" :key="a.id"
-          class="flex justify-between text-xs bg-gray-800 rounded p-2 mb-1"
-          :class="{ 'border-l-4 border-red-500': a.level === 'critical', 'border-l-4 border-yellow-500': a.level === 'warning' }">
-          <span>{{ a.message }}</span>
-          <div class="flex gap-2">
-            <span class="text-gray-500">{{ new Date(a.timestamp).toLocaleTimeString() }}</span>
-            <button v-if="!a.acknowledged" @click="store.acknowledgeAlarm(a.id)" class="text-blue-400 hover:underline">确认</button>
+          <!-- Chart -->
+          <div class="bg-gray-900 rounded-xl p-3 flex-1">
+            <h3 class="text-sm text-gray-400 mb-2">
+              实时趋势 — {{ store.selectedDevice?.name || '选择设备' }}
+            </h3>
+            <TrendChart />
+          </div>
+
+          <!-- Alarm List -->
+          <div class="bg-gray-900 rounded-xl p-3 max-h-48 overflow-y-auto">
+            <h3 class="text-sm text-gray-400 mb-2">告警记录</h3>
+            <div v-for="a in store.alarms.slice(0, 10)" :key="a.id"
+              class="flex justify-between text-xs bg-gray-800 rounded p-2 mb-1"
+              :class="{ 'border-l-4 border-red-500': a.level === 'critical', 'border-l-4 border-yellow-500': a.level === 'warning' }">
+              <span>{{ a.message }}</span>
+              <div class="flex gap-2">
+                <span class="text-gray-500">{{ new Date(a.timestamp).toLocaleTimeString() }}</span>
+                <button v-if="!a.acknowledged" @click="store.acknowledgeAlarm(a.id)" class="text-blue-400 hover:underline">确认</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 产线看板 Tab -->
+        <div v-show="activeTab === 'dashboard'" class="flex flex-col gap-3 h-full">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-4 gap-3">
+            <div class="bg-gray-900 rounded-xl p-4">
+              <div class="text-xs text-gray-500">总设备数</div>
+              <div class="text-2xl font-bold text-gray-200 mt-1">{{ store.collectionLoad.totalDevices }}</div>
+              <div class="text-xs text-green-400 mt-1">在线 {{ store.collectionLoad.onlineDevices }} 台</div>
+            </div>
+            <div class="bg-gray-900 rounded-xl p-4">
+              <div class="text-xs text-gray-500">运行效率</div>
+              <div class="text-2xl font-bold text-orange-400 mt-1">{{ overallEfficiency.toFixed(1) }}%</div>
+              <div class="text-xs text-gray-500 mt-1">区域平均</div>
+            </div>
+            <div class="bg-gray-900 rounded-xl p-4">
+              <div class="text-xs text-gray-500">异常设备</div>
+              <div class="text-2xl font-bold mt-1" :class="store.abnormalDevices.length > 0 ? 'text-red-400' : 'text-green-400'">
+                {{ store.abnormalDevices.length }}
+              </div>
+              <div class="text-xs text-yellow-400 mt-1">{{ store.collectionLoad.unacknowledgedAlarms }} 条未确认告警</div>
+            </div>
+            <div class="bg-gray-900 rounded-xl p-4">
+              <div class="text-xs text-gray-500">数据采集</div>
+              <div class="text-2xl font-bold text-cyan-400 mt-1">{{ store.collectionLoad.dataPointsPerSecond }}</div>
+              <div class="text-xs text-gray-500 mt-1">点/秒</div>
+            </div>
+          </div>
+
+          <!-- Main Dashboard Grid -->
+          <div class="grid grid-cols-3 gap-3 flex-1 min-h-0">
+            <div class="col-span-2 min-h-0">
+              <AreaRankingCard />
+            </div>
+            <div class="flex flex-col gap-3 min-h-0">
+              <div class="flex-1 min-h-0">
+                <AbnormalDevicesCard />
+              </div>
+              <div class="flex-1 min-h-0">
+                <CollectionLoadCard />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -79,12 +142,28 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useModbusStore } from './store/modbus'
 import TrendChart from './components/TrendChart.vue'
+import AreaRankingCard from './components/AreaRankingCard.vue'
+import AbnormalDevicesCard from './components/AbnormalDevicesCard.vue'
+import CollectionLoadCard from './components/CollectionLoadCard.vue'
 
 const store = useModbusStore()
 let timer: number | null = null
+
+const tabs = [
+  { key: 'device', label: '设备监控' },
+  { key: 'dashboard', label: '产线看板' },
+]
+
+const activeTab = ref('dashboard')
+
+const overallEfficiency = computed(() => {
+  if (!store.areaMetrics.length) return 0
+  const sum = store.areaMetrics.reduce((acc, a) => acc + a.efficiency, 0)
+  return sum / store.areaMetrics.length
+})
 
 function startPoll() {
   store.isPolling = true
